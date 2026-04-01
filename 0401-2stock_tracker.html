@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>持股追蹤</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f7f6f2;--bg1:#fff;--bg2:#f0eeea;--bg3:#e8e5e0;
+  --t1:#1a1916;--t2:#6b6762;--t3:#9a9792;
+  --bd:rgba(0,0,0,0.09);--bd2:rgba(0,0,0,0.18);
+  --up:#C8281E;--dn:#1a8c62;
+  --r:10px;--r2:14px;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#181816;--bg1:#222220;--bg2:#2a2a28;--bg3:#323230;
+  --t1:#e8e6e0;--t2:#9a9790;--t3:#6a6760;
+  --bd:rgba(255,255,255,0.08);--bd2:rgba(255,255,255,0.16);
+}}
+body{font-family:'Noto Sans TC',-apple-system,sans-serif;background:var(--bg);color:var(--t1);min-height:100vh;padding:1.75rem 1rem;}
+.wrap{max-width:1200px;margin:0 auto;}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;}
+h1{font-size:21px;font-weight:700;}
+.datebadge{font-size:12px;color:var(--t3);background:var(--bg2);padding:4px 12px;border-radius:20px;border:0.5px solid var(--bd);}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;margin-bottom:1.4rem;}
+.mc{background:var(--bg1);border:0.5px solid var(--bd);border-radius:var(--r);padding:.85rem 1rem;}
+.mc.hl{border-color:var(--up);border-width:1.5px;}
+.ml{font-size:11px;color:var(--t3);margin-bottom:4px;letter-spacing:.3px;}
+.mv{font-size:19px;font-weight:700;line-height:1.2;}
+.up{color:var(--up);}.dn{color:var(--dn);}.neu{color:var(--t1);}
+.card{background:var(--bg1);border:0.5px solid var(--bd);border-radius:var(--r2);padding:1rem 1.2rem;margin-bottom:1rem;}
+.card-title{font-size:12px;color:var(--t3);margin-bottom:.85rem;letter-spacing:.4px;}
+.card-row{display:flex;align-items:center;justify-content:space-between;}
+.addform{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:9px;align-items:end;}
+.fg label{font-size:11px;color:var(--t2);margin-bottom:4px;display:block;letter-spacing:.3px;}
+input[type=text],input[type=number]{
+  background:var(--bg2);border:0.5px solid var(--bd2);border-radius:var(--r);
+  padding:7px 10px;font-size:13px;color:var(--t1);width:100%;
+  font-family:'Noto Sans TC',sans-serif;transition:border-color .15s;
+}
+input:focus{outline:none;border-color:var(--up);background:var(--bg1);}
+button{font-family:'Noto Sans TC',sans-serif;background:var(--bg1);border:0.5px solid var(--bd2);border-radius:var(--r);padding:9px 15px;font-size:13px;cursor:pointer;color:var(--t1);white-space:nowrap;transition:all .12s;}
+button:hover{background:var(--bg2);}
+button:active{transform:scale(.98);}
+button:disabled{opacity:.4;cursor:not-allowed;}
+.btn-add{background:var(--up);border-color:var(--up);color:#fff;font-weight:500;}
+.btn-add:hover{background:#a82017;}
+.btn-save{background:var(--up);border-color:var(--up);color:#fff;font-weight:600;padding:10px 20px;font-size:14px;}
+.btn-save:hover{background:#a82017;}
+.btn-sm{padding:5px 11px;font-size:12px;}
+.btn-del{background:none;border:none;color:var(--t3);font-size:17px;padding:2px 6px;cursor:pointer;}
+.btn-del:hover{color:var(--up);}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:1rem;flex-wrap:wrap;}
+.tabs{display:flex;gap:4px;margin-bottom:1rem;}
+.tab{padding:7px 15px;border-radius:var(--r);font-size:13px;cursor:pointer;border:0.5px solid var(--bd);color:var(--t2);background:none;font-family:'Noto Sans TC',sans-serif;}
+.tab.on{background:var(--bg1);border-color:var(--bd2);color:var(--t1);font-weight:500;}
+.twrap{border:0.5px solid var(--bd);border-radius:var(--r2);overflow:hidden;margin-bottom:1rem;background:var(--bg1);overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:980px;}
+th{text-align:left;padding:9px 10px;font-weight:500;font-size:11px;color:var(--t3);border-bottom:0.5px solid var(--bd);background:var(--bg2);white-space:nowrap;letter-spacing:.3px;}
+td{padding:8px 10px;border-bottom:0.5px solid var(--bd);vertical-align:middle;white-space:nowrap;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--bg2);}
+tr.dragging{opacity:.4;}
+tr.drag-over td{border-top:2px solid var(--up);}
+.sym{font-weight:700;font-size:14px;}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;}
+.bup{background:rgba(200,40,30,.09);color:var(--up);}
+.bdn{background:rgba(26,140,98,.09);color:var(--dn);}
+.drag-handle{cursor:grab;color:var(--t3);font-size:16px;padding:0 6px;user-select:none;line-height:1;}
+.drag-handle:hover{color:var(--t1);}
+.drag-handle:active{cursor:grabbing;}
+/* 可編輯欄位 inline input */
+.ie{width:72px;font-size:12px;padding:4px 7px;text-align:right;}
+.ie-name{width:76px;font-size:12px;padding:4px 7px;}
+.ie-price{width:88px;font-size:13px;padding:5px 8px;text-align:right;}
+.ie-price.empty{border-color:var(--up);}
+.cwrap{position:relative;width:100%;height:230px;margin-bottom:.5rem;}
+.hcwrap{position:relative;width:100%;height:185px;margin:.75rem 0 0;}
+.hwrap{border:0.5px solid var(--bd);border-radius:var(--r2);overflow:hidden;background:var(--bg1);overflow-x:auto;}
+.hwrap table{min-width:520px;}
+.hwrap tr.tr td{background:rgba(200,40,30,.04);}
+.hwrap td{font-size:13px;padding:9px 12px;}
+.hwrap th{font-size:11px;}
+.empty{text-align:center;padding:2.5rem;color:var(--t3);font-size:13px;}
+.save-bar{background:rgba(200,40,30,.06);border:1px solid rgba(200,40,30,.18);border-radius:var(--r2);padding:1rem 1.25rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.save-bar-text{font-size:13px;color:var(--t1);}
+.save-bar-sub{font-size:12px;color:var(--t2);margin-top:3px;}
+@media(max-width:600px){.addform{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>持股追蹤</h1>
+    <span class="datebadge" id="dbadge"></span>
+  </div>
+  <div class="metrics" id="metrics"></div>
+
+  <div class="save-bar">
+    <div>
+      <div class="save-bar-text">輸入今日收盤價後，按右側按鈕儲存並結算今日損益</div>
+      <div class="save-bar-sub" id="savesub">直接在「今日收盤」欄輸入數字，均價與股數也可直接修改</div>
+    </div>
+    <button class="btn-save" onclick="saveDay()">儲存今日 → 昨日</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">新增持股</div>
+    <div class="addform">
+      <div class="fg"><label>股票代號</label><input type="text" id="f-sym" placeholder="如 2330"/></div>
+      <div class="fg"><label>買入均價（元）</label><input type="number" id="f-cost" placeholder="如 580" min="0" step="0.01"/></div>
+      <div class="fg"><label>股數</label><input type="number" id="f-shares" placeholder="如 1000" min="1" step="1"/></div>
+      <div class="fg" style="display:flex;align-items:flex-end;">
+        <button class="btn-add" onclick="addStock()" style="width:100%;">＋ 新增</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" onclick="goTab('table',this)">持股明細</button>
+    <button class="tab" onclick="goTab('chart',this)">損益圖表</button>
+    <button class="tab" onclick="goTab('history',this)">每日損益紀錄</button>
+  </div>
+
+  <div id="tab-table">
+    <div class="twrap" id="twrap">
+      <table id="maintable">
+        <thead><tr>
+          <th style="width:28px;"></th>
+          <th>代號</th><th>名稱</th>
+          <th>買入均價 ✏️</th><th>股數 ✏️</th>
+          <th>昨日收盤</th><th>今日收盤 ✏️</th>
+          <th>今日損益</th>
+          <th>成本（含費）</th><th>現值（扣費）</th>
+          <th>總損益</th><th>報酬率</th><th></th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div id="empty" class="empty" style="display:none;">尚無持股，請在上方新增</div>
+  </div>
+
+  <div id="tab-chart" style="display:none;">
+    <div class="card"><div class="card-title">各股總損益（扣手續費）</div><div class="cwrap"><canvas id="c-pnl"></canvas></div></div>
+    <div class="card"><div class="card-title">今日損益</div><div class="cwrap"><canvas id="c-day"></canvas></div></div>
+    <div class="card"><div class="card-title">市值配置</div><div class="cwrap"><canvas id="c-alloc"></canvas></div></div>
+  </div>
+
+  <div id="tab-history" style="display:none;">
+    <div class="card">
+      <div class="card-row">
+        <span class="card-title" style="margin:0;">每日損益紀錄</span>
+        <button class="btn-sm" onclick="clearHist()" style="color:var(--t2);">清除全部</button>
+      </div>
+      <div class="hcwrap"><canvas id="c-hist"></canvas></div>
+    </div>
+    <div class="hwrap" id="hwrap">
+      <table>
+        <thead><tr><th>日期</th><th>總市值</th><th>今日損益</th><th>總損益（扣費）</th><th>報酬率</th><th>各股收盤</th></tr></thead>
+        <tbody id="htbody"></tbody>
+      </table>
+    </div>
+    <div id="hempty" class="empty" style="display:none;">尚無紀錄，按「儲存今日→昨日」後自動記錄</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+var FR=0.001425*0.30;
+function cf(a){var f=Math.floor(a*FR);return f<20?20:f;}
+function isETF(s){return s.length===6||s[0]==='0';}
+function txr(s){return isETF(s)?0.001:0.003;}
+function buyCost(s,p,n){return p*n+cf(p*n);}
+function sellNet(s,p,n){var g=p*n;return g-cf(g)-Math.round(g*txr(s));}
+function totalPnl(s,c,p,n){return sellNet(s,p,n)-buyCost(s,c,n);}
+function dayPnl(pv,cur,n){return(pv&&cur)?Math.round((cur-pv)*n):null;}
+
+// ── 帶入截圖資料 ──
+var INIT=[
+  {sym:'2049',  name:'上銀',    cost:246.69, shares:270,  prev:228.50, cur:null},
+  {sym:'2313',  name:'華通',    cost:191.13, shares:320,  prev:248.00, cur:null},
+  {sym:'2330',  name:'台積電',  cost:1260.75,shares:102,  prev:1760.00,cur:null},
+  {sym:'2891',  name:'中信金',  cost:39.27,  shares:900,  prev:51.30,  cur:null},
+  {sym:'6163',  name:'華電網',  cost:66.40,  shares:1000, prev:56.70,  cur:null},
+  {sym:'6177',  name:'達麗',    cost:41.47,  shares:551,  prev:46.85,  cur:null},
+  {sym:'6187',  name:'萬潤',    cost:966.43, shares:35,   prev:810.00, cur:null},
+  {sym:'7751',  name:'竑騰',    cost:822.82, shares:165,  prev:1380.00,cur:null},
+  {sym:'2860',  name:'0050正2', cost:23.61,  shares:2860, prev:19.26,  cur:null},
+  {sym:'006208',name:'006208',  cost:108.36, shares:2093, prev:168.10, cur:null},
+];
+
+function loadS(){
+  try{var d=localStorage.getItem('stk2');if(d){var a=JSON.parse(d);if(a&&a.length)return a;}}catch(e){}
+  return INIT.map(function(x){return Object.assign({},x);});
+}
+function loadH(){try{return JSON.parse(localStorage.getItem('hist2')||'[]');}catch(e){return[];}}
+
+var S=loadS(),H=loadH();
+var curTab='table',cP=null,cD=null,cA=null,cH=null;
+var dragSrc=null;
+
+function todayStr(){var d=new Date();return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate());}
+function pad(n){return String(n).padStart(2,'0');}
+function N(n){return Math.round(n).toLocaleString('zh-TW');}
+function D(n){return parseFloat(n).toFixed(2);}
+function saveS(){try{localStorage.setItem('stk2',JSON.stringify(S));}catch(e){}}
+function saveH(){try{localStorage.setItem('hist2',JSON.stringify(H));}catch(e){}}
+
+document.getElementById('dbadge').textContent=todayStr();
+
+// ── 儲存今日→昨日 ──
+function saveDay(){
+  var hasCur=S.some(function(s){return s.cur!==null;});
+  if(!hasCur){alert('請先在「今日收盤」欄位輸入至少一支股票的收盤價');return;}
+  var tc=0,tn=0,tv=0,dayT=0,dayN=0,rows=[];
+  S.forEach(function(s){
+    var p=s.cur!==null?s.cur:(s.prev||s.cost);
+    var b=buyCost(s.sym,s.cost,s.shares),n2=sellNet(s.sym,p,s.shares);
+    var dp=dayPnl(s.prev,s.cur,s.shares);
+    tc+=b;tn+=n2;tv+=p*s.shares;
+    if(dp!==null){dayT+=dp;dayN++;}
+    rows.push({sym:s.sym,name:s.name||'',price:p,pnl:Math.round(n2-b),dayPnl:dp});
+  });
+  var snap={date:todayStr(),totalMkt:Math.round(tv),totalCost:Math.round(tc),totalPnl:Math.round(tn-tc),pct:parseFloat(((tn-tc)/tc*100).toFixed(2)),dayPnl:dayN>0?dayT:null,rows:rows};
+  var idx=H.findIndex(function(h){return h.date===snap.date;});
+  if(idx>=0)H[idx]=snap;else H.unshift(snap);
+  if(H.length>365)H=H.slice(0,365);
+  saveH();
+  S.forEach(function(s,i){if(s.cur!==null)S[i].prev=s.cur;S[i].cur=null;});
+  saveS();render();
+  document.getElementById('savesub').textContent='✓ 已儲存！昨日收盤已更新，請輸入明日收盤價';
+  if(curTab==='history')renderH();
+}
+
+// ── 新增 ──
+function addStock(){
+  var sym=document.getElementById('f-sym').value.trim().toUpperCase();
+  var cost=parseFloat(document.getElementById('f-cost').value);
+  var shares=parseInt(document.getElementById('f-shares').value);
+  if(!sym||isNaN(cost)||isNaN(shares)||cost<=0||shares<=0){alert('請填入股票代號、買入均價和股數');return;}
+  S.push({sym:sym,name:'',cost:cost,shares:shares,prev:null,cur:null});
+  saveS();render();
+  document.getElementById('f-sym').value='';
+  document.getElementById('f-cost').value='';
+  document.getElementById('f-shares').value='';
+}
+
+// ── 刪除 ──
+function delStock(i){
+  if(!confirm('確定刪除 '+(S[i].name||S[i].sym)+'？'))return;
+  S.splice(i,1);saveS();render();
+}
+
+// ── 欄位更新 ──
+function setName(i,v){S[i].name=v.trim();saveS();}
+function setCost(i,v){var p=parseFloat(v);if(!isNaN(p)&&p>0){S[i].cost=p;saveS();renderMetrics();renderTable();if(curTab==='chart')renderC();}}
+function setShares(i,v){var n=parseInt(v);if(!isNaN(n)&&n>0){S[i].shares=n;saveS();renderMetrics();renderTable();if(curTab==='chart')renderC();}}
+function setCur(i,v){var p=parseFloat(v);S[i].cur=isNaN(p)?null:p;saveS();renderMetrics();renderTable();if(curTab==='chart')renderC();}
+
+// ── 拖曳排序 ──
+function onDragStart(e,i){
+  dragSrc=i;
+  e.dataTransfer.effectAllowed='move';
+  setTimeout(function(){document.querySelectorAll('#tbody tr')[i].classList.add('dragging');},0);
+}
+function onDragOver(e,i){
+  e.preventDefault();
+  document.querySelectorAll('#tbody tr').forEach(function(r){r.classList.remove('drag-over');});
+  if(i!==dragSrc)document.querySelectorAll('#tbody tr')[i].classList.add('drag-over');
+}
+function onDrop(e,i){
+  e.preventDefault();
+  if(dragSrc===null||dragSrc===i)return;
+  var moved=S.splice(dragSrc,1)[0];
+  S.splice(i,0,moved);
+  saveS();render();
+  dragSrc=null;
+}
+function onDragEnd(){
+  document.querySelectorAll('#tbody tr').forEach(function(r){r.classList.remove('dragging');r.classList.remove('drag-over');});
+  dragSrc=null;
+}
+
+// ── Tab ──
+function goTab(tab,el){
+  curTab=tab;
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on');});
+  el.classList.add('on');
+  document.getElementById('tab-table').style.display=tab==='table'?'':'none';
+  document.getElementById('tab-chart').style.display=tab==='chart'?'':'none';
+  document.getElementById('tab-history').style.display=tab==='history'?'':'none';
+  if(tab==='chart')renderC();if(tab==='history')renderH();
+}
+
+// ── Metrics ──
+function renderMetrics(){
+  if(!S.length){document.getElementById('metrics').innerHTML='';return;}
+  var tc=0,tn=0,tv=0,dayT=0,dayN=0;
+  S.forEach(function(s){
+    var p=s.cur!==null?s.cur:(s.prev||s.cost);
+    tc+=buyCost(s.sym,s.cost,s.shares);tn+=sellNet(s.sym,p,s.shares);tv+=p*s.shares;
+    var dp=dayPnl(s.prev,s.cur,s.shares);if(dp!==null){dayT+=dp;dayN++;}
+  });
+  var p=tn-tc,pct=p/tc*100,cls=p>=0?'up':'dn',up=0,dn2=0;
+  S.forEach(function(s){var price=s.cur!==null?s.cur:(s.prev||s.cost);var q=totalPnl(s.sym,s.cost,price,s.shares);if(q>0)up++;else if(q<0)dn2++;});
+  var dayCls=dayT>=0?'up':'dn';
+  var dayCard=dayN>0
+    ?'<div class="mc hl"><div class="ml">'+(dayN<S.length?'今日損益('+dayN+'/'+S.length+'支)':'今日損益')+'</div><div class="mv '+dayCls+'">'+(dayT>=0?'+':'')+' $'+N(dayT)+'</div></div>'
+    :'<div class="mc"><div class="ml">今日損益</div><div class="mv neu" style="font-size:13px;font-weight:400;color:var(--t3);">輸入收盤後顯示</div></div>';
+  document.getElementById('metrics').innerHTML=
+    mc('持股數',S.length,'neu')+mc('總成本','$'+N(tc),'neu')+mc('總市值','$'+N(tv),'neu')+
+    dayCard+mc('總損益（扣費）',(p>=0?'+':'')+' $'+N(p),cls)+mc('總報酬率',(pct>=0?'+':'')+D(pct)+'%',cls)+
+    mc('漲／跌','<span class="up">'+up+'↑</span> <span class="dn">'+dn2+'↓</span>','neu');
+}
+function mc(l,v,c){return '<div class="mc"><div class="ml">'+l+'</div><div class="mv '+(c||'neu')+'">'+v+'</div></div>';}
+
+// ── Table ──
+function renderTable(){
+  var tbody=document.getElementById('tbody'),empty=document.getElementById('empty'),twrap=document.getElementById('twrap');
+  if(!S.length){empty.style.display='';twrap.style.display='none';return;}
+  empty.style.display='none';twrap.style.display='';
+  tbody.innerHTML=S.map(function(s,i){
+    var p=s.cur!==null?s.cur:(s.prev||s.cost);
+    var b=buyCost(s.sym,s.cost,s.shares),n2=sellNet(s.sym,p,s.shares),tp=n2-b,pct=tp/b*100;
+    var cls=tp>=0?'up':'dn',bcls=tp>=0?'bup':'bdn',arr=tp>=0?'▲':'▼';
+    var dp=dayPnl(s.prev,s.cur,s.shares),dcls=dp===null?'neu':dp>=0?'up':'dn';
+    var dstr=dp===null?'<span style="color:var(--t3);font-size:12px;">—</span>'
+      :'<span class="'+dcls+'" style="font-weight:600;">'+(dp>=0?'+':'')+' $'+N(dp)+'</span>';
+    var prevStr=s.prev?'$'+D(s.prev):'<span style="opacity:.3">—</span>';
+    var curVal=s.cur!==null?s.cur:'';
+    return '<tr draggable="true"'+
+      ' ondragstart="onDragStart(event,'+i+')"'+
+      ' ondragover="onDragOver(event,'+i+')"'+
+      ' ondrop="onDrop(event,'+i+')"'+
+      ' ondragend="onDragEnd()">'+
+      '<td><span class="drag-handle" title="拖曳排序">⠿</span></td>'+
+      '<td><span class="sym">'+s.sym+'</span></td>'+
+      '<td><input type="text" class="ie-name" value="'+(s.name||'')+'" placeholder="名稱" onchange="setName('+i+',this.value)"/></td>'+
+      '<td><input type="number" class="ie" value="'+D(s.cost)+'" step="0.01" min="0" onchange="setCost('+i+',this.value)" title="買入均價"/></td>'+
+      '<td><input type="number" class="ie" value="'+s.shares+'" step="1" min="1" onchange="setShares('+i+',this.value)" title="股數"/></td>'+
+      '<td style="color:var(--t2);">'+prevStr+'</td>'+
+      '<td><input type="number" class="ie-price'+(s.cur===null?' empty':'')+'" value="'+curVal+'" placeholder="輸入收盤價" step="0.01" min="0" onchange="setCur('+i+',this.value)"/></td>'+
+      '<td>'+dstr+'</td>'+
+      '<td>$'+N(b)+'</td>'+
+      '<td>$'+N(n2)+'</td>'+
+      '<td class="'+cls+'" style="font-weight:700;">'+(tp>=0?'+':'')+' $'+N(tp)+'</td>'+
+      '<td><span class="badge '+bcls+'">'+arr+' '+(pct>=0?'+':'')+D(pct)+'%</span></td>'+
+      '<td><button class="btn-del" onclick="delStock('+i+')" title="刪除">×</button></td>'+
+      '</tr>';
+  }).join('');
+}
+
+// ── Charts ──
+function renderC(){
+  if(!S.length)return;
+  var labels=S.map(function(s){return s.name||s.sym;});
+  var dark=matchMedia('(prefers-color-scheme:dark)').matches;
+  var gc=dark?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.05)',tc=dark?'#888':'#999';
+  var pal=['#C8281E','#1a6fa8','#b07010','#7a3060','#4a3aa8','#1a7050','#b04020','#507020','#905030','#308080'];
+  function bar(id,data,ref){
+    if(ref[0])ref[0].destroy();
+    ref[0]=new Chart(document.getElementById(id),{type:'bar',data:{labels:labels,datasets:[{data:data,backgroundColor:data.map(function(v){return v>=0?'#C8281E':'#1a8c62';}),borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{color:tc}},y:{grid:{color:gc},ticks:{color:tc,callback:function(v){return '$'+Math.round(v).toLocaleString();}}}}}});
+  }
+  var rP=[cP],rD=[cD];
+  bar('c-pnl',S.map(function(s){var p=s.cur!==null?s.cur:(s.prev||s.cost);return Math.round(totalPnl(s.sym,s.cost,p,s.shares));}),rP);cP=rP[0];
+  bar('c-day',S.map(function(s){var d=dayPnl(s.prev,s.cur,s.shares);return d===null?0:d;}),rD);cD=rD[0];
+  if(cA)cA.destroy();
+  cA=new Chart(document.getElementById('c-alloc'),{type:'doughnut',data:{labels:labels,datasets:[{data:S.map(function(s){var p=s.cur!==null?s.cur:(s.prev||s.cost);return Math.round(p*s.shares);}),backgroundColor:pal.slice(0,S.length),borderWidth:0,hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'right',labels:{font:{size:12},color:tc,boxWidth:12,padding:14}},tooltip:{callbacks:{label:function(ctx){return ' $'+ctx.raw.toLocaleString();}}}}}});
+}
+
+// ── History ──
+function clearHist(){if(!confirm('確定清除全部損益紀錄？'))return;H=[];saveH();renderH();}
+function renderH(){
+  var hempty=document.getElementById('hempty'),hwrap=document.getElementById('hwrap'),tbody=document.getElementById('htbody');
+  if(!H.length){hempty.style.display='';hwrap.style.display='none';renderHC([]);return;}
+  hempty.style.display='none';hwrap.style.display='';
+  var today=todayStr(),sorted=H.slice().sort(function(a,b){return b.date.localeCompare(a.date);});
+  tbody.innerHTML=sorted.map(function(h,i){
+    var pcls=h.totalPnl>=0?'up':'dn';
+    var dstr=h.dayPnl===null?'<span style="opacity:.4">—</span>':'<span class="'+(h.dayPnl>=0?'up':'dn')+'" style="font-weight:600;">'+(h.dayPnl>=0?'+':'')+' $'+N(h.dayPnl)+'</span>';
+    var prev=sorted[i+1],dh='';
+    if(prev){var delta=h.totalPnl-prev.totalPnl;if(delta!==0)dh=' <span style="font-size:11px;color:'+(delta>0?'var(--up)':'var(--dn)')+';">'+(delta>0?'▲+':'▼')+N(delta)+'</span>';}
+    var ss=(h.rows||[]).map(function(r){return '<span style="font-size:11px;margin-right:9px;color:var(--t2);">'+(r.name||r.sym)+' <b style="color:var(--t1);">$'+r.price+'</b>'+(r.pnl!==undefined?' <span style="color:'+(r.pnl>=0?'var(--up)':'var(--dn)')+';">'+(r.pnl>=0?'+':'')+N(r.pnl)+'</span>':'')+'</span>';}).join('');
+    return '<tr'+(h.date===today?' class="tr"':'')+'>'+
+      '<td style="font-weight:'+(h.date===today?700:400)+';">'+h.date+(h.date===today?' <span style="font-size:10px;color:var(--up);">今日</span>':'')+'</td>'+
+      '<td>$'+N(h.totalMkt)+'</td><td>'+dstr+'</td>'+
+      '<td class="'+pcls+'" style="font-weight:700;">'+(h.totalPnl>=0?'+':'')+' $'+N(h.totalPnl)+dh+'</td>'+
+      '<td class="'+pcls+'">'+(h.pct>=0?'+':'')+h.pct+'%</td>'+
+      '<td style="min-width:200px;">'+ss+'</td></tr>';
+  }).join('');
+  renderHC(sorted);
+}
+function renderHC(sorted){
+  if(cH){cH.destroy();cH=null;}if(!sorted||!sorted.length)return;
+  var disp=sorted.slice().reverse().slice(-60),labels=disp.map(function(h){return h.date.slice(5);}),pnls=disp.map(function(h){return h.totalPnl;}),days=disp.map(function(h){return h.dayPnl||0;});
+  var dark=matchMedia('(prefers-color-scheme:dark)').matches,gc=dark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.04)',tc=dark?'#777':'#aaa';
+  cH=new Chart(document.getElementById('c-hist'),{type:'line',data:{labels:labels,datasets:[{label:'總損益',data:pnls,borderColor:'#C8281E',backgroundColor:'rgba(200,40,30,0.07)',borderWidth:2,pointRadius:2,fill:true,tension:0.35},{label:'當日損益',data:days,borderColor:'#1a6fa8',backgroundColor:'transparent',borderWidth:1.5,pointRadius:2,borderDash:[5,3],tension:0.35}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{font:{size:11},color:tc,boxWidth:10,padding:12}}},scales:{x:{grid:{color:gc},ticks:{color:tc,maxTicksLimit:10}},y:{grid:{color:gc},ticks:{color:tc,callback:function(v){return '$'+Math.round(v/1000)+'K';}}}}}});
+}
+
+function render(){renderMetrics();renderTable();if(curTab==='chart')renderC();if(curTab==='history')renderH();}
+render();
+</script>
+</body>
+</html>
